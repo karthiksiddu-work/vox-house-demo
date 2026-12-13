@@ -1,0 +1,315 @@
+/* VOX experience center - Installation view (install.js). Every class is prefixed with inst-. */
+
+/* Shell tokens with the same fallbacks, so the view also works on a page that does not define them. */
+.inst-root {
+  --inst-red: var(--vox-red, #e80808);
+  --inst-ink: var(--ink, #141414);
+  --inst-panel: var(--panel, #1b1b1b);
+  --inst-panel-2: var(--panel-2, #242424);
+  --inst-line: var(--line, #373737);
+  --inst-text: var(--text, #f3f1ed);
+  --inst-muted: var(--muted, #a59f97);
+  --inst-radius: var(--radius, 10px);
+  --inst-font: var(--font, system-ui, "Segoe UI", Roboto, sans-serif);
+  --inst-font-cond: var(--font-cond, "Barlow Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif);
+}
+
+dialog.inst-root {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--inst-ink);
+  color: var(--inst-text);
+  color-scheme: dark;
+  font: 14px/1.45 var(--inst-font);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+dialog.inst-root:not([open]) { display: none; }
+dialog.inst-root::backdrop { background: #000; }
+.inst-root *, .inst-root *::before, .inst-root *::after { box-sizing: border-box; }
+:where(.inst-root) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; }
+.inst-root button:focus-visible, .inst-root input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.inst-root [hidden] { display: none !important; }
+
+.inst-shell {
+  display: grid;
+  height: 100%;
+  grid-template: "head head" auto "stage side" minmax(0, 1fr) / minmax(0, 1fr) clamp(320px, 30vw, 420px);
+}
+
+/* ---- header ---------------------------------------------------------------------------------- */
+.inst-head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(18px, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--inst-line);
+  background: var(--inst-ink);
+}
+.inst-heading { min-width: 0; margin-right: auto; }
+.inst-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 600 12px/1.2 var(--inst-font-cond);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--inst-muted);
+}
+.inst-eyebrow::before { content: ""; width: 14px; height: 3px; background: var(--inst-red); }
+.inst-product {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin: 3px 0 0;
+  font: 600 clamp(20px, 2.3vw, 28px)/1.05 var(--inst-font-cond);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.inst-finish {
+  font: 400 13px/1.3 var(--inst-font);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--inst-muted);
+}
+.inst-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--inst-line);
+  border-radius: 50%;
+}
+.inst-close:hover { border-color: var(--inst-muted); }
+.inst-icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- 3D stage -------------------------------------------------------------------------------- */
+.inst-stage {
+  grid-area: stage;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #121213;
+}
+.inst-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+.inst-stage-off .inst-canvas, .inst-stage-off .inst-tools, .inst-stage-off .inst-hint { display: none; }
+.inst-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+
+/* callouts: positioned from JS with transform, offset from the anchor point with translate */
+.inst-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 4px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  background: rgba(16, 16, 17, 0.86);
+  color: var(--inst-text);
+  font: 600 11px/1 var(--inst-font);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.25s;
+  will-change: transform;
+}
+.inst-label-on { opacity: 1; }
+.inst-label-dim { translate: -50% -50%; }
+.inst-label-tag { translate: 12px -50%; }
+.inst-label-tag.inst-label-left { translate: calc(-100% - 12px) -50%; }
+.inst-label-tag::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -16.5px;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
+}
+.inst-label-tag.inst-label-left::before { left: auto; right: -16.5px; }
+
+.inst-hint {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(27, 27, 27, 0.82);
+  color: var(--inst-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.inst-hint-off { opacity: 0; }
+.inst-notice {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  color: var(--inst-muted);
+  pointer-events: none;
+}
+
+.inst-tools {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+.inst-tools > * { pointer-events: auto; }
+.inst-explode, .inst-tool {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--inst-line);
+  border-radius: 999px;
+  background: rgba(27, 27, 27, 0.88);
+  color: var(--inst-muted);
+  font: 600 12px/1 var(--inst-font-cond);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.inst-tool { gap: 6px; }
+.inst-tool:hover { color: var(--inst-text); }
+.inst-tool .inst-icon { width: 16px; height: 16px; }
+.inst-range { width: clamp(84px, 20vw, 190px); height: 24px; margin: 0; accent-color: var(--inst-red); cursor: pointer; }
+
+/* ---- caption and controls -------------------------------------------------------------------- */
+.inst-side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--inst-line);
+  background: var(--inst-panel);
+}
+.inst-caption { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 24px 22px 10px; }
+.inst-count { display: flex; align-items: baseline; gap: 12px; }
+.inst-stepno { font: 700 60px/0.85 var(--inst-font-cond); letter-spacing: 0.01em; }
+.inst-stepof { font: 600 12px/1 var(--inst-font-cond); letter-spacing: 0.16em; text-transform: uppercase; color: var(--inst-muted); }
+.inst-step-title {
+  margin: 16px 0 8px;
+  font: 600 27px/1.08 var(--inst-font-cond);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.inst-step-text { max-width: 46ch; margin: 0; font-size: 15px; line-height: 1.5; color: #dcd8d1; text-wrap: pretty; }
+.inst-source { flex: none; margin: 0; padding: 6px 22px 12px; font-size: 11.5px; line-height: 1.4; color: var(--inst-muted); }
+
+.inst-nav {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  padding: 8px 16px max(14px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--inst-line);
+}
+.inst-dots { display: flex; gap: 6px; }
+.inst-dot { position: relative; flex: 1; height: 28px; }     /* 4 px bar, 28 px hit area */
+.inst-dot::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: var(--inst-line);
+  transition: background 0.2s;
+}
+.inst-dot:hover::before { background: var(--inst-muted); }
+.inst-dot-done::before { background: var(--inst-muted); }
+.inst-dot-on::before, .inst-dot-on:hover::before { background: var(--inst-red); }
+.inst-buttons { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; }
+.inst-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 0 10px;
+  border: 1px solid var(--inst-line);
+  border-radius: var(--inst-radius);
+  background: var(--inst-panel-2);
+  font: 600 15px/1 var(--inst-font-cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.inst-btn:hover:not(:disabled) { border-color: var(--inst-muted); }
+.inst-btn:disabled { opacity: 0.38; cursor: default; }
+.inst-btn-next { background: var(--inst-text); border-color: var(--inst-text); color: var(--inst-ink); }
+.inst-btn-play[aria-pressed="true"] { border-color: var(--inst-text); }
+
+/* ---- narrow / portrait: caption below the canvas ------------------------------------------------ */
+@media (max-width: 860px), (max-aspect-ratio: 1/1) {
+  .inst-shell { grid-template: "head" auto "stage" minmax(180px, 1fr) "side" auto / minmax(0, 1fr); }
+  .inst-head { padding-left: max(14px, env(safe-area-inset-left)); }
+  .inst-side {
+    height: clamp(238px, 40vh, 320px);     /* fixed, so the canvas does not resize from step to step */
+    border-left: 0;
+    border-top: 1px solid var(--inst-line);
+  }
+  .inst-caption { padding: 14px 16px 6px; }
+  .inst-count { gap: 10px; }
+  .inst-stepno { font-size: 34px; }
+  .inst-step-title { margin: 8px 0 5px; font-size: 21px; }
+  .inst-step-text { font-size: 14px; line-height: 1.45; }
+  .inst-source { display: none; }
+  .inst-nav { padding-top: 4px; gap: 4px; }
+  .inst-hint { top: 8px; font-size: 11px; }
+  .inst-tools { left: 8px; right: 8px; bottom: 8px; }
+  .inst-tool span { display: none; }
+  .inst-tool { width: 44px; padding: 0; justify-content: center; }
+  .inst-tool .inst-icon { width: 18px; height: 18px; }
+}
+
+/* short landscape phones: keep the caption beside the canvas, tighten it */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .inst-shell { grid-template: "head head" auto "stage side" minmax(0, 1fr) / minmax(0, 1fr) clamp(260px, 38vw, 340px); }
+  .inst-head { padding-top: 6px; padding-bottom: 6px; }
+  .inst-eyebrow { display: none; }
+  .inst-side { height: auto; border-top: 0; border-left: 1px solid var(--inst-line); }
+  .inst-caption { padding: 10px 14px 4px; }
+  .inst-stepno { font-size: 28px; }
+  .inst-step-title { margin: 6px 0 4px; font-size: 19px; }
+  .inst-step-text { font-size: 13px; }
+  .inst-source { display: none; }
+  .inst-hint { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inst-label, .inst-hint, .inst-dot::before { transition: none; }
+}

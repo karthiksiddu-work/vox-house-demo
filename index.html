@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141414">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Independent concept demo of a walk-through 3D house. Not affiliated with or endorsed by VOX.">
+  <title>VOX House - 3D experience center (concept demo)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23e80808'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="importmap">
+    { "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark">VOX</span>
+        <span class="brand-text">House <small>concept demo</small></span>
+      </div>
+      <nav id="spaces" class="pills" aria-label="Spaces"></nav>
+      <div id="moods" class="pills moods" aria-label="Lighting"></div>
+    </header>
+
+    <main class="stage">
+      <div id="view" aria-label="3D view of the space. Drag to look around, tap a surface to change it."></div>
+      <div id="hotspots"></div>
+      <div class="hint">Drag to look around · tap a surface to change it</div>
+      <pre id="perf" hidden></pre>
+      <div id="loading" class="busy" role="status" aria-live="off">
+        <div class="load-card">
+          <div class="load-brand"><span class="mark">VOX</span><span>House</span></div>
+          <div class="load-title">Opening the house</div>
+          <div class="load-bar" role="progressbar" aria-label="Download progress" aria-valuemin="0" aria-valuemax="100">
+            <div class="load-fill"></div>
+          </div>
+          <div class="load-row"><span class="load-note">Connecting…</span><span class="load-pct"></span></div>
+          <p class="load-tip">Each room is downloaded once. Your browser keeps it for the next visit.</p>
+        </div>
+        <p class="load-legal">Independent concept demo. Not affiliated with or endorsed by VOX.</p>
+      </div>
+    </main>
+
+    <aside class="panel" aria-label="Finishes">
+      <div id="tabs" class="tabs"></div>
+      <div id="panel-body" class="panel-body"></div>
+    </aside>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script>
+    // Keep the rooms on this device after the first download (see sw.js). Off during local development,
+    // where a model can change under the same name; add ?sw to try it there.
+    if ('serviceWorker' in navigator
+        && (!['localhost', '127.0.0.1'].includes(location.hostname) || new URLSearchParams(location.search).has('sw'))) {
+      navigator.serviceWorker.register('./sw.js').catch(function (err) { console.info('[sw] ' + err.message); });
+    }
+  </script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
