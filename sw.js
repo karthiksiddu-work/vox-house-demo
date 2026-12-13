@@ -86,5 +86,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE)) return;
   const path = url.pathname.slice(SCOPE.length);
+  if (path.startsWith('media/') || path === 'film.html') return;     // the demo film: straight from the network
   event.respondWith(HEAVY.test(path) ? cacheFirst(event) : networkFirst(event));
 });
